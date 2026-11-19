@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<thuvien>
+  <sach masach="S01">
+    <tensach>Giáo trình Lập trình Web PHP và MySQL</tensach>
+    <tacgia>Nguyễn Văn An</tacgia>
+    <theloai>Giáo trình</theloai>
+    <namxb>2023</namxb>
+    <soluong>15</soluong>
+    <gia>85000</gia>
+  </sach>
+  <sach masach="S02">
+    <tensach>Cấu trúc dữ liệu và Giải thuật C++</tensach>
+    <tacgia>Trần Minh Tuấn</tacgia>
+    <theloai>Giáo trình</theloai>
+    <namxb>2022</namxb>
+    <soluong>2</soluong>
+    <gia>92000</gia>
+  </sach>
+  <sach masach="S03">
+    <tensach>XML và Ứng dụng trong Web</tensach>
+    <tacgia>Lê Hoàng Nam</tacgia>
+    <theloai>Tham khảo</theloai>
+    <namxb>2024</namxb>
+    <soluong>12</soluong>
+    <gia>110000</gia>
+  </sach>
+  <sach masach="S04">
+    <tensach>Trí tuệ nhân tạo cơ bản</tensach>
+    <tacgia>Phạm Thị Hoa</tacgia>
+    <theloai>Khoa học</theloai>
+    <namxb>2024</namxb>
+    <soluong>2</soluong>
+    <gia>135000</gia>
+  </sach>
+  <sach masach="S05">
+    <tensach>Mạng máy tính và Bảo mật</tensach>
+    <tacgia>Võ Văn Kiệt</tacgia>
+    <theloai>Tham khảo</theloai>
+    <namxb>2021</namxb>
+    <soluong>8</soluong>
+    <gia>78000</gia>
+  </sach>
+  <sach masach="S06">
+    <tensach>Lịch sử Việt Nam</tensach>
+    <tacgia>Châu Văn Tài</tacgia>
+    <theloai>Văn học</theloai>
+    <namxb>1992</namxb>
+    <soluong>2</soluong>
+    <gia>47000</gia>
+  </sach>
+</thuvien>
