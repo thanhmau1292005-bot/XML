@@ -386,10 +386,7 @@ foreach ($domBorrow->getElementsByTagName('phieumuon') as $pm) {
                         </div>
                     </form>
                 </div>
-            </div>
-            <div class="alert alert-secondary mt-3 small mb-0">
-                <b>Quy định tự động:</b> Khi lập phiếu, hệ thống tự trừ tồn kho trong <code>thuvien.xml</code>. Khi thủ thư bấm <b>Trả sách</b>, số lượng tự động cộng trả lại kho. Phí phạt trễ hạn: <b>5.000đ/ngày</b>.
-            </div>
+            </div>I
         </div>
 
         <!-- BẢNG THEO DÕI PHIẾU MƯỢN - TRẢ -->
