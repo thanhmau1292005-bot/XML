@@ -29,7 +29,7 @@
     <tacgia>Phạm Thị Hoa</tacgia>
     <theloai>Khoa học</theloai>
     <namxb>2024</namxb>
-    <soluong>2</soluong>
+    <soluong>1</soluong>
     <gia>135000</gia>
   </sach>
   <sach masach="S05">
@@ -39,13 +39,5 @@
     <namxb>2021</namxb>
     <soluong>8</soluong>
     <gia>78000</gia>
-  </sach>
-  <sach masach="S06">
-    <tensach>Lịch sử Việt Nam</tensach>
-    <tacgia>Châu Văn Tài</tacgia>
-    <theloai>Văn học</theloai>
-    <namxb>1992</namxb>
-    <soluong>2</soluong>
-    <gia>47000</gia>
   </sach>
 </thuvien>

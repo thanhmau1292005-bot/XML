@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<danhsachmuon>
+  <phieumuon maphieu="PM01">
+    <masach>S01</masach>
+    <tensach>Giáo trình Lập trình Web PHP và MySQL</tensach>
+    <tennguoi>Nguyễn Minh Khang</tennguoi>
+    <doituong>Sinh viên</doituong>
+    <masodinhdanh>23010123 - 17DCNTT2</masodinhdanh>
+    <soluongmuon>1</soluongmuon>
+    <ngaymuon>2026-11-10</ngaymuon>
+    <hantra>2026-11-17</hantra>
+    <ngaytra></ngaytra>
+    <trangthai>Đang mượn</trangthai>
+  </phieumuon>
+  <phieumuon maphieu="PM02">
+    <masach>S03</masach>
+    <tensach>XML và Ứng dụng trong Web</tensach>
+    <tennguoi>Trần Thị Ngọc Lan</tennguoi>
+    <doituong>Học sinh</doituong>
+    <masodinhdanh>HS12A1</masodinhdanh>
+    <soluongmuon>1</soluongmuon>
+    <ngaymuon>2026-11-15</ngaymuon>
+    <hantra>2026-11-22</hantra>
+    <ngaytra>2026-11-20</ngaytra>
+    <trangthai>Đã trả</trangthai>
+  </phieumuon>
+</danhsachmuon>
