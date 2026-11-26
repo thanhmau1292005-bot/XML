@@ -386,7 +386,7 @@ foreach ($domBorrow->getElementsByTagName('phieumuon') as $pm) {
                         </div>
                     </form>
                 </div>
-            </div>I
+            </div>
         </div>
 
         <!-- BẢNG THEO DÕI PHIẾU MƯỢN - TRẢ -->
