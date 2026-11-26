@@ -116,25 +116,86 @@ if (isset($_GET['sua'])) {
     }
 }
 
-// 3. XUẤT EXCEL (CSV) KHO SÁCH
-if (isset($_GET['export']) && $_GET['export'] === 'csv') {
-    header('Content-Type: text/csv; charset=utf-8');
-    header('Content-Disposition: attachment; filename=danh_sach_kho_sach.csv');
-    $output = fopen('php://output', 'w');
-    fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF));
-    fputcsv($output, ['Mã Sách', 'Tên Sách', 'Tác Giả', 'Thể Loại', 'Năm XB', 'Số Lượng Tồn', 'Giá Tiền']);
-    foreach ($dom->getElementsByTagName('sach') as $s) {
-        fputcsv($output, [
-            $s->getAttribute('masach'),
-            $s->getElementsByTagName('tensach')->item(0)->nodeValue,
-            $s->getElementsByTagName('tacgia')->item(0)->nodeValue,
-            $s->getElementsByTagName('theloai')->item(0)->nodeValue,
-            $s->getElementsByTagName('namxb')->item(0)->nodeValue,
-            $s->getElementsByTagName('soluong')->item(0)->nodeValue,
-            $s->getElementsByTagName('gia')->item(0)->nodeValue
-        ]);
-    }
-    fclose($output);
+// 3. XUẤT EXCEL (.XLS) KHO SÁCH CÓ KẺ BẢNG & ĐỊNH DẠNG ĐẸP
+if (isset($_GET['export']) && ($_GET['export'] === 'csv' || $_GET['export'] === 'excel')) {
+    header("Content-Type: application/vnd.ms-excel; charset=UTF-8");
+    header("Content-Disposition: attachment; filename=BaoCao_KhoSach_ThuVien.xls");
+    header("Pragma: no-cache");
+    header("Expires: 0");
+
+    $tongCuon = 0;
+    $tongTien = 0;
+    $stt = 1;
+    ?>
+    <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+    <head>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+        <style>
+            body { font-family: "Times New Roman", serif; font-size: 12pt; }
+            table { border-collapse: collapse; width: 100%; }
+            th, td { border: 1px solid #000000; padding: 6px 10px; vertical-align: middle; }
+            .title { font-size: 16pt; font-weight: bold; text-align: center; border: none; color: #1B4F72; }
+            .subtitle { font-size: 11pt; font-style: italic; text-align: center; border: none; padding-bottom: 12px; }
+            .header { background-color: #1B4F72; color: #FFFFFF; font-weight: bold; text-align: center; }
+            .center { text-align: center; }
+            .right { text-align: right; }
+            .bold { font-weight: bold; }
+            .warn { background-color: #FFF3CD; }
+            .danger { background-color: #F8D7DA; color: #842029; }
+            .total-row { background-color: #D6EAF8; font-weight: bold; }
+            .text-fmt { mso-number-format: "\@"; }
+        </style>
+    </head>
+    <body>
+        <table>
+            <tr><td colspan="9" class="title">BÁO CÁO DANH SÁCH KHO SÁCH THƯ VIỆN</td></tr>
+            <tr><td colspan="9" class="subtitle">Ngày xuất báo cáo: <?= date('d/m/Y H:i') ?></td></tr>
+            <tr>
+                <th class="header">STT</th>
+                <th class="header">Mã Sách</th>
+                <th class="header">Tên Sách</th>
+                <th class="header">Tác Giả</th>
+                <th class="header">Thể Loại</th>
+                <th class="header">Năm XB</th>
+                <th class="header">SL Tồn</th>
+                <th class="header">Đơn Giá (VNĐ)</th>
+                <th class="header">Thành Tiền (VNĐ)</th>
+            </tr>
+            <?php foreach ($dom->getElementsByTagName('sach') as $s):
+                $ma  = $s->getAttribute('masach');
+                $ten = $s->getElementsByTagName('tensach')->item(0)->nodeValue;
+                $tg  = $s->getElementsByTagName('tacgia')->item(0)->nodeValue;
+                $tl  = $s->getElementsByTagName('theloai')->item(0)->nodeValue;
+                $nam = (int)$s->getElementsByTagName('namxb')->item(0)->nodeValue;
+                $sl  = (int)$s->getElementsByTagName('soluong')->item(0)->nodeValue;
+                $gia = (int)$s->getElementsByTagName('gia')->item(0)->nodeValue;
+                $thanhTien = $sl * $gia;
+                $tongCuon += $sl;
+                $tongTien += $thanhTien;
+                $rowClass = ($sl == 0) ? 'danger' : (($sl < 3) ? 'warn' : '');
+            ?>
+            <tr class="<?= $rowClass ?>">
+                <td class="center"><?= $stt++ ?></td>
+                <td class="center bold text-fmt"><?= htmlspecialchars($ma) ?></td>
+                <td><?= htmlspecialchars($ten) ?></td>
+                <td><?= htmlspecialchars($tg) ?></td>
+                <td class="center"><?= htmlspecialchars($tl) ?></td>
+                <td class="center"><?= $nam ?></td>
+                <td class="center bold"><?= $sl ?></td>
+                <td class="right"><?= number_format($gia, 0, ',', '.') ?></td>
+                <td class="right"><?= number_format($thanhTien, 0, ',', '.') ?></td>
+            </tr>
+            <?php endforeach; ?>
+            <tr class="total-row">
+                <td colspan="6" class="center">TỔNG CỘNG (<?= $stt - 1 ?> đầu sách)</td>
+                <td class="center"><?= $tongCuon ?></td>
+                <td></td>
+                <td class="right"><?= number_format($tongTien, 0, ',', '.') ?> đ</td>
+            </tr>
+        </table>
+    </body>
+    </html>
+    <?php
     exit;
 }
 
@@ -333,7 +394,7 @@ foreach ($dom->getElementsByTagName('sach') as $s) {
                         <div class="col-md-4 d-flex gap-1">
                             <button type="submit" class="btn btn-dark">Tìm kiếm</button>
                             <a href="index.php" class="btn btn-outline-secondary">Làm mới</a>
-                            <a href="index.php?export=csv" class="btn btn-success ms-auto">Xuất Excel</a>
+                            <a href="index.php?export=excel" class="btn btn-success ms-auto">Xuất Excel</a>
                         </div>
                     </form>
                 </div>

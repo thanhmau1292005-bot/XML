@@ -171,31 +171,100 @@ function tinhQuaHan($hantra, $ngaytra, $trangthai, $mucPhat) {
     return ['ngay_tre' => $soNgayTre, 'tien_phat' => $soNgayTre * $mucPhat];
 }
 
-// 4. XUẤT EXCEL (CSV) DANH SÁCH MƯỢN - TRẢ
-if (isset($_GET['export']) && $_GET['export'] === 'csv') {
-    header('Content-Type: text/csv; charset=utf-8');
-    header('Content-Disposition: attachment; filename=danh_sach_muon_tra.csv');
-    $output = fopen('php://output', 'w');
-    fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF));
-    fputcsv($output, ['Mã Phiếu', 'Mã Sách', 'Tên Sách', 'Người Mượn', 'Đối Tượng', 'MSSV/Lớp', 'SL Mượn', 'Ngày Mượn', 'Hạn Trả', 'Ngày Trả', 'Trạng Thái', 'Tiền Phạt (VNĐ)']);
-    foreach ($domBorrow->getElementsByTagName('phieumuon') as $pm) {
-        $ht = $pm->getElementsByTagName('hantra')->item(0)->nodeValue;
-        $nt = $pm->getElementsByTagName('ngaytra')->item(0)->nodeValue;
-        $tt = $pm->getElementsByTagName('trangthai')->item(0)->nodeValue;
-        $qh = tinhQuaHan($ht, $nt, $tt, $mucPhatMotNgay);
-        fputcsv($output, [
-            $pm->getAttribute('maphieu'),
-            $pm->getElementsByTagName('masach')->item(0)->nodeValue,
-            $pm->getElementsByTagName('tensach')->item(0)->nodeValue,
-            $pm->getElementsByTagName('tennguoi')->item(0)->nodeValue,
-            $pm->getElementsByTagName('doituong')->item(0)->nodeValue,
-            $pm->getElementsByTagName('masodinhdanh')->item(0)->nodeValue,
-            $pm->getElementsByTagName('soluongmuon')->item(0)->nodeValue,
-            $pm->getElementsByTagName('ngaymuon')->item(0)->nodeValue,
-            $ht, $nt, $tt, $qh['tien_phat']
-        ]);
-    }
-    fclose($output);
+// 4. XUẤT EXCEL (.XLS) DANH SÁCH MƯỢN - TRẢ CÓ KẺ BẢNG & TÍNH PHẠT
+if (isset($_GET['export']) && ($_GET['export'] === 'csv' || $_GET['export'] === 'excel')) {
+    header("Content-Type: application/vnd.ms-excel; charset=UTF-8");
+    header("Content-Disposition: attachment; filename=BaoCao_MuonTra_ThuVien.xls");
+    header("Pragma: no-cache");
+    header("Expires: 0");
+
+    $stt = 1;
+    $tongSL = 0;
+    $tongPhat = 0;
+    ?>
+    <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+    <head>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+        <style>
+            body { font-family: "Times New Roman", serif; font-size: 12pt; }
+            table { border-collapse: collapse; width: 100%; }
+            th, td { border: 1px solid #000000; padding: 6px 10px; vertical-align: middle; }
+            .title { font-size: 16pt; font-weight: bold; text-align: center; border: none; color: #1B4F72; }
+            .subtitle { font-size: 11pt; font-style: italic; text-align: center; border: none; padding-bottom: 12px; }
+            .header { background-color: #1B4F72; color: #FFFFFF; font-weight: bold; text-align: center; }
+            .center { text-align: center; }
+            .right { text-align: right; }
+            .bold { font-weight: bold; }
+            .overdue { background-color: #F8D7DA; color: #842029; }
+            .returned { background-color: #EAFAF1; color: #1E8449; }
+            .total-row { background-color: #D6EAF8; font-weight: bold; }
+            .text-fmt { mso-number-format: "\@"; }
+        </style>
+    </head>
+    <body>
+        <table>
+            <tr><td colspan="13" class="title">BÁO CÁO QUẢN LÝ MƯỢN - TRẢ SÁCH THƯ VIỆN</td></tr>
+            <tr><td colspan="13" class="subtitle">Ngày xuất báo cáo: <?= date('d/m/Y H:i') ?> | Mức phạt trễ hạn: 5.000đ/ngày</td></tr>
+            <tr>
+                <th class="header">STT</th>
+                <th class="header">Mã Phiếu</th>
+                <th class="header">Mã Sách</th>
+                <th class="header">Tên Sách</th>
+                <th class="header">Người Mượn</th>
+                <th class="header">Đối Tượng</th>
+                <th class="header">MSSV / Lớp</th>
+                <th class="header">SL</th>
+                <th class="header">Ngày Mượn</th>
+                <th class="header">Hạn Trả</th>
+                <th class="header">Ngày Trả</th>
+                <th class="header">Trạng Thái</th>
+                <th class="header">Tiền Phạt (VNĐ)</th>
+            </tr>
+            <?php foreach ($domBorrow->getElementsByTagName('phieumuon') as $pm):
+                $mp = $pm->getAttribute('maphieu');
+                $ms = $pm->getElementsByTagName('masach')->item(0)->nodeValue;
+                $ts = $pm->getElementsByTagName('tensach')->item(0)->nodeValue;
+                $tn = $pm->getElementsByTagName('tennguoi')->item(0)->nodeValue;
+                $dt = $pm->getElementsByTagName('doituong')->item(0)->nodeValue;
+                $id = $pm->getElementsByTagName('masodinhdanh')->item(0)->nodeValue;
+                $sl = (int)$pm->getElementsByTagName('soluongmuon')->item(0)->nodeValue;
+                $nm = $pm->getElementsByTagName('ngaymuon')->item(0)->nodeValue;
+                $ht = $pm->getElementsByTagName('hantra')->item(0)->nodeValue;
+                $nt = $pm->getElementsByTagName('ngaytra')->item(0)->nodeValue;
+                $tt = $pm->getElementsByTagName('trangthai')->item(0)->nodeValue;
+                $qh = tinhQuaHan($ht, $nt, $tt, $mucPhatMotNgay);
+
+                $tongSL += $sl;
+                $tongPhat += $qh['tien_phat'];
+                $rowClass = ($tt === 'Đã trả') ? 'returned' : (($qh['ngay_tre'] > 0) ? 'overdue' : '');
+                $hienThiTT = ($tt === 'Đang mượn' && $qh['ngay_tre'] > 0) ? "Quá hạn {$qh['ngay_tre']} ngày" : $tt;
+            ?>
+            <tr class="<?= $rowClass ?>">
+                <td class="center"><?= $stt++ ?></td>
+                <td class="center bold text-fmt"><?= htmlspecialchars($mp) ?></td>
+                <td class="center text-fmt"><?= htmlspecialchars($ms) ?></td>
+                <td><?= htmlspecialchars($ts) ?></td>
+                <td class="bold"><?= htmlspecialchars($tn) ?></td>
+                <td class="center"><?= htmlspecialchars($dt) ?></td>
+                <td class="center text-fmt"><?= htmlspecialchars($id) ?></td>
+                <td class="center bold"><?= $sl ?></td>
+                <td class="center text-fmt"><?= htmlspecialchars($nm) ?></td>
+                <td class="center text-fmt"><?= htmlspecialchars($ht) ?></td>
+                <td class="center text-fmt"><?= htmlspecialchars($nt) ?></td>
+                <td class="center bold"><?= htmlspecialchars($hienThiTT) ?></td>
+                <td class="right bold"><?= number_format($qh['tien_phat'], 0, ',', '.') ?></td>
+            </tr>
+            <?php endforeach; ?>
+            <tr class="total-row">
+                <td colspan="7" class="center">TỔNG CỘNG (<?= $stt - 1 ?> phiếu)</td>
+                <td class="center"><?= $tongSL ?></td>
+                <td colspan="4"></td>
+                <td class="right"><?= number_format($tongPhat, 0, ',', '.') ?> đ</td>
+            </tr>
+        </table>
+    </body>
+    </html>
+    <?php
     exit;
 }
 
@@ -408,7 +477,7 @@ foreach ($domBorrow->getElementsByTagName('phieumuon') as $pm) {
                         <div class="col-md-4 d-flex gap-1">
                             <button type="submit" class="btn btn-dark">Tìm kiếm</button>
                             <a href="muontra.php" class="btn btn-outline-secondary">Làm mới</a>
-                            <a href="muontra.php?export=csv" class="btn btn-success ms-auto">Xuất Excel</a>
+                            <a href="muontra.php?export=excel" class="btn btn-success ms-auto">Xuất Excel</a>
                         </div>
                     </form>
                 </div>

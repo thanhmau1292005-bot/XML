@@ -24,4 +24,16 @@
     <ngaytra>2026-11-20</ngaytra>
     <trangthai>Đã trả</trangthai>
   </phieumuon>
+  <phieumuon maphieu="PM03">
+    <masach>S03</masach>
+    <tensach>XML và Ứng dụng trong Web</tensach>
+    <tennguoi>Trần Đức Thắng</tennguoi>
+    <doituong>Sinh viên</doituong>
+    <masodinhdanh>17DCNTT2</masodinhdanh>
+    <soluongmuon>1</soluongmuon>
+    <ngaymuon>2026-11-26</ngaymuon>
+    <hantra>2026-12-03</hantra>
+    <ngaytra>2026-11-26</ngaytra>
+    <trangthai>Đã trả</trangthai>
+  </phieumuon>
 </danhsachmuon>
