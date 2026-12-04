@@ -1,7 +1,10 @@
 <?php
+session_start();
+$isLoggedIn = isset($_SESSION['thuthu']);
+$tenThuThu  = $isLoggedIn ? $_SESSION['thuthu']['hoten'] : '';
+
 $xmlFile = 'thuvien.xml';
 
-// Hàm hỗ trợ ghi văn bản an toàn vào XML (tránh lỗi ký tự &, <, >)
 function addXmlChild($dom, $parent, $tagName, $value) {
     $el = $dom->createElement($tagName);
     $el->appendChild($dom->createTextNode((string)$value));
@@ -18,7 +21,6 @@ function setXmlText($dom, $parent, $tagName, $value) {
     }
 }
 
-// Khởi tạo file XML nếu chưa tồn tại
 if (!file_exists($xmlFile)) {
     $initDom = new DOMDocument('1.0', 'UTF-8');
     $initDom->formatOutput = true;
@@ -35,8 +37,13 @@ $xpath = new DOMXPath($dom);
 $thongbao = '';
 $editBook = null;
 
-// 1. THÊM MỚI & CẬP NHẬT SÁCH
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['luu'])) {
+// CHẶN MỌI THAO TÁC GHI / XÓA / XUẤT FILE NẾU CHƯA ĐĂNG NHẬP
+if (!$isLoggedIn && ($_SERVER['REQUEST_METHOD'] === 'POST' || isset($_GET['xoa']) || isset($_GET['sua']) || isset($_GET['export']))) {
+    $thongbao = "<div class='alert alert-danger'>Bạn chưa đăng nhập! Vui lòng <a href='login.php' class='fw-bold'>Đăng nhập Thủ thư</a> để thực hiện thao tác này.</div>";
+}
+
+// 1. THÊM MỚI & CẬP NHẬT SÁCH (CHỈ THỦ THƯ)
+if ($isLoggedIn && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['luu'])) {
     $masach   = str_replace("'", "", trim($_POST['masach']));
     $tensach  = trim($_POST['tensach']);
     $tacgia   = trim($_POST['tacgia']);
@@ -81,8 +88,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['luu'])) {
     }
 }
 
-// 2. XÓA SÁCH
-if (isset($_GET['xoa'])) {
+// 2. XÓA SÁCH (CHỈ THỦ THƯ)
+if ($isLoggedIn && isset($_GET['xoa'])) {
     $maXoa = str_replace("'", "", $_GET['xoa']);
     $nodes = $xpath->query("//sach[@masach='$maXoa']");
     if ($nodes->length > 0) {
@@ -98,8 +105,8 @@ if (isset($_GET['msg']) && $_GET['msg'] === 'deleted') {
     $thongbao = "<div class='alert alert-warning'>Đã xóa sách khỏi cơ sở dữ liệu XML!</div>";
 }
 
-// Nạp thông tin lên Form khi bấm Sửa
-if (isset($_GET['sua'])) {
+// Nạp thông tin lên Form khi bấm Sửa (CHỈ THỦ THƯ)
+if ($isLoggedIn && isset($_GET['sua'])) {
     $maSua = str_replace("'", "", $_GET['sua']);
     $nodes = $xpath->query("//sach[@masach='$maSua']");
     if ($nodes->length > 0) {
@@ -116,8 +123,8 @@ if (isset($_GET['sua'])) {
     }
 }
 
-// 3. XUẤT EXCEL (.XLS) KHO SÁCH CÓ KẺ BẢNG & ĐỊNH DẠNG ĐẸP
-if (isset($_GET['export']) && ($_GET['export'] === 'csv' || $_GET['export'] === 'excel')) {
+// 3. XUẤT EXCEL (.XLS) KHO SÁCH CÓ KẺ BẢNG (CHỈ THỦ THƯ)
+if ($isLoggedIn && isset($_GET['export']) && ($_GET['export'] === 'csv' || $_GET['export'] === 'excel')) {
     header("Content-Type: application/vnd.ms-excel; charset=UTF-8");
     header("Content-Disposition: attachment; filename=BaoCao_KhoSach_ThuVien.xls");
     header("Pragma: no-cache");
@@ -149,7 +156,7 @@ if (isset($_GET['export']) && ($_GET['export'] === 'csv' || $_GET['export'] === 
     <body>
         <table>
             <tr><td colspan="9" class="title">BÁO CÁO DANH SÁCH KHO SÁCH THƯ VIỆN</td></tr>
-            <tr><td colspan="9" class="subtitle">Ngày xuất báo cáo: <?= date('d/m/Y H:i') ?></td></tr>
+            <tr><td colspan="9" class="subtitle">Ngày xuất báo cáo: <?= date('d/m/Y H:i') ?> | Người xuất: <?= htmlspecialchars($tenThuThu) ?></td></tr>
             <tr>
                 <th class="header">STT</th>
                 <th class="header">Mã Sách</th>
@@ -199,7 +206,7 @@ if (isset($_GET['export']) && ($_GET['export'] === 'csv' || $_GET['export'] === 
     exit;
 }
 
-// 4. ĐỌC DỮ LIỆU, TÌM KIẾM & THỐNG KÊ
+// 4. ĐỌC DỮ LIỆU, TÌM KIẾM & THỐNG KÊ (AI CŨNG XEM ĐƯỢC)
 $tukhoa = isset($_GET['tukhoa']) ? trim($_GET['tukhoa']) : '';
 $locTheLoai = isset($_GET['loctheloai']) ? trim($_GET['loctheloai']) : '';
 
@@ -209,6 +216,7 @@ $tongSoCuon = 0;
 $tongGiaTri = 0;
 $sachSapHet = 0;
 $thongKeTheLoai = [];
+$cacTheLoai = ['Giáo trình', 'Tham khảo', 'Khoa học', 'Văn học', 'Kỹ năng'];
 
 foreach ($dom->getElementsByTagName('sach') as $s) {
     $ma  = $s->getAttribute('masach');
@@ -254,12 +262,24 @@ foreach ($dom->getElementsByTagName('sach') as $s) {
             <h3 class="mb-0">HỆ THỐNG QUẢN LÝ THƯ VIỆN</h3>
             <small>Học phần: XML và Ứng dụng - Khoa Kỹ thuật và Công nghệ</small>
         </div>
-        <div class="d-flex gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
             <a href="index.php" class="btn btn-light btn-sm fw-bold">Kho Sách</a>
-            <a href="muontra.php" class="btn btn-warning btn-sm fw-bold">Quản Lý Mượn - Trả</a>
-            <a href="thuvien.xml" target="_blank" class="btn btn-outline-light btn-sm">Xem thuvien.xml</a>
+            <a href="muontra.php" class="btn btn-warning btn-sm fw-bold">Danh Sách Mượn - Trả</a>
+            <?php if ($isLoggedIn): ?>
+                <a href="thuvien.xml" target="_blank" class="btn btn-outline-light btn-sm">Xem thuvien.xml</a>
+                <span class="badge bg-dark py-2 px-2">Xin chào, <?= htmlspecialchars($tenThuThu) ?></span>
+                <a href="login.php?logout=1" class="btn btn-danger btn-sm">Đăng xuất</a>
+            <?php else: ?>
+                <a href="login.php" class="btn btn-success btn-sm fw-bold">Đăng nhập Thủ thư</a>
+            <?php endif; ?>
         </div>
     </div>
+
+    <?php if (!$isLoggedIn): ?>
+        <div class="alert alert-info py-2">
+            <b>Chế độ khách (Chưa đăng nhập):</b> Bạn chỉ có thể tra cứu kho sách và xem danh sách người mượn. Để thêm/sửa/xóa hoặc lập phiếu mượn – trả, vui lòng <a href="login.php" class="fw-bold">Đăng nhập Thủ thư</a>.
+        </div>
+    <?php endif; ?>
 
     <?= $thongbao ?>
 
@@ -300,7 +320,8 @@ foreach ($dom->getElementsByTagName('sach') as $s) {
     </div>
 
     <div class="row">
-        <!-- FORM THÊM / SỬA SÁCH -->
+        <?php if ($isLoggedIn): ?>
+        <!-- FORM THÊM / SỬA SÁCH (CHỈ HIỆN KHI ĐÃ ĐĂNG NHẬP) -->
         <div class="col-md-4 mb-4">
             <div class="card shadow-sm">
                 <div class="card-header bg-dark text-white fw-bold">
@@ -328,7 +349,6 @@ foreach ($dom->getElementsByTagName('sach') as $s) {
                             <label class="form-label fw-bold">Thể loại</label>
                             <select name="theloai" class="form-select">
                                 <?php
-                                $cacTheLoai = ['Giáo trình', 'Tham khảo', 'Khoa học', 'Văn học', 'Kỹ năng'];
                                 foreach ($cacTheLoai as $tl) {
                                     $sel = (isset($editBook['theloai']) && $editBook['theloai'] === $tl) ? 'selected' : '';
                                     echo "<option value='$tl' $sel>$tl</option>";
@@ -374,9 +394,10 @@ foreach ($dom->getElementsByTagName('sach') as $s) {
                 </ul>
             </div>
         </div>
+        <?php endif; ?>
 
         <!-- BẢNG DANH SÁCH KHO SÁCH -->
-        <div class="col-md-8">
+        <div class="<?= $isLoggedIn ? 'col-md-8' : 'col-12' ?>">
             <div class="card shadow-sm">
                 <div class="card-header bg-white py-3">
                     <form method="GET" action="index.php" class="row g-2 align-items-center">
@@ -394,7 +415,9 @@ foreach ($dom->getElementsByTagName('sach') as $s) {
                         <div class="col-md-4 d-flex gap-1">
                             <button type="submit" class="btn btn-dark">Tìm kiếm</button>
                             <a href="index.php" class="btn btn-outline-secondary">Làm mới</a>
-                            <a href="index.php?export=excel" class="btn btn-success ms-auto">Xuất Excel</a>
+                            <?php if ($isLoggedIn): ?>
+                                <a href="index.php?export=excel" class="btn btn-success ms-auto">Xuất Excel</a>
+                            <?php endif; ?>
                         </div>
                     </form>
                 </div>
@@ -407,14 +430,17 @@ foreach ($dom->getElementsByTagName('sach') as $s) {
                                     <th>Tên Sách</th>
                                     <th>Tác Giả</th>
                                     <th>Thể Loại</th>
+                                    <th>Năm XB</th>
                                     <th>SL Tồn</th>
                                     <th>Giá Tiền</th>
-                                    <th>Thao Tác</th>
+                                    <?php if ($isLoggedIn): ?>
+                                        <th>Thao Tác</th>
+                                    <?php endif; ?>
                                 </tr>
                             </thead>
                             <tbody>
                                 <?php if (count($danhSach) === 0): ?>
-                                    <tr><td colspan="7" class="text-center text-muted py-4">Không tìm thấy dữ liệu sách phù hợp.</td></tr>
+                                    <tr><td colspan="<?= $isLoggedIn ? 8 : 7 ?>" class="text-center text-muted py-4">Không tìm thấy dữ liệu sách phù hợp.</td></tr>
                                 <?php else: ?>
                                     <?php foreach ($danhSach as $b): ?>
                                         <tr class="<?= ($b['soluong'] == 0) ? 'table-danger' : (($b['soluong'] < 3) ? 'table-warning' : '') ?>">
@@ -429,16 +455,19 @@ foreach ($dom->getElementsByTagName('sach') as $s) {
                                             </td>
                                             <td><?= htmlspecialchars($b['tacgia']) ?></td>
                                             <td class="text-center"><span class="badge bg-info text-dark"><?= htmlspecialchars($b['theloai']) ?></span></td>
+                                            <td class="text-center"><?= $b['namxb'] ?></td>
                                             <td class="text-center fw-bold"><?= $b['soluong'] ?></td>
                                             <td class="text-end"><?= number_format($b['gia'], 0, ',', '.') ?> đ</td>
-                                            <td class="text-center text-nowrap">
-                                                <?php if ($b['soluong'] > 0): ?>
-                                                    <a href="muontra.php?chon_masach=<?= urlencode($b['masach']) ?>" class="btn btn-sm btn-primary">Cho mượn</a>
-                                                <?php endif; ?>
-                                                <a href="index.php?sua=<?= urlencode($b['masach']) ?>" class="btn btn-sm btn-warning">Sửa</a>
-                                                <a href="index.php?xoa=<?= urlencode($b['masach']) ?>" class="btn btn-sm btn-danger"
-                                                   onclick="return confirm('Xóa sách <?= htmlspecialchars($b['tensach']) ?>?');">Xóa</a>
-                                            </td>
+                                            <?php if ($isLoggedIn): ?>
+                                                <td class="text-center text-nowrap">
+                                                    <?php if ($b['soluong'] > 0): ?>
+                                                        <a href="muontra.php?chon_masach=<?= urlencode($b['masach']) ?>" class="btn btn-sm btn-primary">Cho mượn</a>
+                                                    <?php endif; ?>
+                                                    <a href="index.php?sua=<?= urlencode($b['masach']) ?>" class="btn btn-sm btn-warning">Sửa</a>
+                                                    <a href="index.php?xoa=<?= urlencode($b['masach']) ?>" class="btn btn-sm btn-danger"
+                                                       onclick="return confirm('Xóa sách <?= htmlspecialchars($b['tensach']) ?>?');">Xóa</a>
+                                                </td>
+                                            <?php endif; ?>
                                         </tr>
                                     <?php endforeach; ?>
                                 <?php endif; ?>

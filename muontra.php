@@ -1,4 +1,8 @@
 <?php
+session_start();
+$isLoggedIn = isset($_SESSION['thuthu']);
+$tenThuThu  = $isLoggedIn ? $_SESSION['thuthu']['hoten'] : '';
+
 $bookFile   = 'thuvien.xml';
 $borrowFile = 'muontra.xml';
 $mucPhatMotNgay = 5000; // 5.000 VNĐ / ngày quá hạn
@@ -19,7 +23,6 @@ function setXmlText($dom, $parent, $tagName, $value) {
     }
 }
 
-// Khởi tạo file muontra.xml nếu chưa có
 if (!file_exists($borrowFile)) {
     $init = new DOMDocument('1.0', 'UTF-8');
     $init->formatOutput = true;
@@ -27,7 +30,6 @@ if (!file_exists($borrowFile)) {
     $init->save($borrowFile);
 }
 
-// Nạp 2 file XML
 $domBook = new DOMDocument();
 $domBook->preserveWhiteSpace = false;
 $domBook->formatOutput = true;
@@ -42,8 +44,13 @@ $xpathBorrow = new DOMXPath($domBorrow);
 
 $thongbao = '';
 
-// 1. THỦ THƯ LẬP PHIẾU MƯỢN SÁCH (TỰ ĐỘNG TRỪ TỒN KHO TRONG thuvien.xml)
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['lapphieu'])) {
+// CHẶN MỌI THAO TÁC LẬP PHIẾU / TRẢ SÁCH / XÓA / XUẤT FILE NẾU CHƯA ĐĂNG NHẬP
+if (!$isLoggedIn && ($_SERVER['REQUEST_METHOD'] === 'POST' || isset($_GET['tra']) || isset($_GET['xoa']) || isset($_GET['export']))) {
+    $thongbao = "<div class='alert alert-danger'>Bạn chưa đăng nhập! Vui lòng <a href='login.php' class='fw-bold'>Đăng nhập Thủ thư</a> để cập nhật Mượn – Trả.</div>";
+}
+
+// 1. THỦ THƯ LẬP PHIẾU MƯỢN SÁCH (CHỈ THỦ THƯ)
+if ($isLoggedIn && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['lapphieu'])) {
     $maphieu      = str_replace("'", "", trim($_POST['maphieu']));
     $masach       = str_replace("'", "", trim($_POST['masach']));
     $tennguoi     = trim($_POST['tennguoi']);
@@ -53,7 +60,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['lapphieu'])) {
     $ngaymuon     = $_POST['ngaymuon'];
     $hantra       = $_POST['hantra'];
 
-    // Kiểm tra trùng mã phiếu
     if ($xpathBorrow->query("//phieumuon[@maphieu='$maphieu']")->length > 0) {
         $thongbao = "<div class='alert alert-danger'>Lỗi: Mã phiếu <b>" . htmlspecialchars($maphieu) . "</b> đã tồn tại!</div>";
     } elseif ($soluongmuon <= 0) {
@@ -72,11 +78,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['lapphieu'])) {
             if ($tonKho < $soluongmuon) {
                 $thongbao = "<div class='alert alert-danger'>Lỗi: Sách <b>" . htmlspecialchars($tenSach) . "</b> chỉ còn <b>$tonKho</b> cuốn trong kho!</div>";
             } else {
-                // Trừ số lượng tồn kho trong thuvien.xml
                 setXmlText($domBook, $book, 'soluong', $tonKho - $soluongmuon);
                 $domBook->save($bookFile);
 
-                // Ghi phiếu mượn mới vào muontra.xml
                 $pm = $domBorrow->createElement('phieumuon');
                 $pm->setAttribute('maphieu', $maphieu);
                 addXmlChild($domBorrow, $pm, 'masach', $masach);
@@ -99,8 +103,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['lapphieu'])) {
     }
 }
 
-// 2. THỦ THƯ XÁC NHẬN TRẢ SÁCH (TỰ ĐỘNG CỘNG TRẢ TỒN KHO VÀO thuvien.xml)
-if (isset($_GET['tra'])) {
+// 2. THỦ THƯ XÁC NHẬN TRẢ SÁCH (CHỈ THỦ THƯ)
+if ($isLoggedIn && isset($_GET['tra'])) {
     $maTra = str_replace("'", "", $_GET['tra']);
     $nodes = $xpathBorrow->query("//phieumuon[@maphieu='$maTra']");
     if ($nodes->length > 0) {
@@ -110,7 +114,6 @@ if (isset($_GET['tra'])) {
             $maSach = $pm->getElementsByTagName('masach')->item(0)->nodeValue;
             $slMuon = (int)$pm->getElementsByTagName('soluongmuon')->item(0)->nodeValue;
 
-            // Cộng trả tồn kho vào thuvien.xml
             $bookNodes = $xpathBook->query("//sach[@masach='$maSach']");
             if ($bookNodes->length > 0) {
                 $book = $bookNodes->item(0);
@@ -119,7 +122,6 @@ if (isset($_GET['tra'])) {
                 $domBook->save($bookFile);
             }
 
-            // Cập nhật trạng thái Đã trả & ngày trả thực tế
             setXmlText($domBorrow, $pm, 'trangthai', 'Đã trả');
             setXmlText($domBorrow, $pm, 'ngaytra', date('Y-m-d'));
             $domBorrow->save($borrowFile);
@@ -130,8 +132,8 @@ if (isset($_GET['tra'])) {
     }
 }
 
-// 3. THỦ THƯ XÓA PHIẾU MƯỢN (Nếu xóa phiếu đang mượn sẽ hoàn lại tồn kho)
-if (isset($_GET['xoa'])) {
+// 3. THỦ THƯ XÓA PHIẾU MƯỢN (CHỈ THỦ THƯ)
+if ($isLoggedIn && isset($_GET['xoa'])) {
     $maXoa = str_replace("'", "", $_GET['xoa']);
     $nodes = $xpathBorrow->query("//phieumuon[@maphieu='$maXoa']");
     if ($nodes->length > 0) {
@@ -163,7 +165,6 @@ if (isset($_GET['msg'])) {
     }
 }
 
-// Hàm tính số ngày quá hạn & tiền phạt
 function tinhQuaHan($hantra, $ngaytra, $trangthai, $mucPhat) {
     $ngaySoSanh = ($trangthai === 'Đã trả' && $ngaytra !== '') ? $ngaytra : date('Y-m-d');
     $diff = (strtotime($ngaySoSanh) - strtotime($hantra)) / 86400;
@@ -171,8 +172,8 @@ function tinhQuaHan($hantra, $ngaytra, $trangthai, $mucPhat) {
     return ['ngay_tre' => $soNgayTre, 'tien_phat' => $soNgayTre * $mucPhat];
 }
 
-// 4. XUẤT EXCEL (.XLS) DANH SÁCH MƯỢN - TRẢ CÓ KẺ BẢNG & TÍNH PHẠT
-if (isset($_GET['export']) && ($_GET['export'] === 'csv' || $_GET['export'] === 'excel')) {
+// 4. XUẤT EXCEL (.XLS) DANH SÁCH MƯỢN - TRẢ CÓ KẺ BẢNG (CHỈ THỦ THƯ)
+if ($isLoggedIn && isset($_GET['export']) && ($_GET['export'] === 'csv' || $_GET['export'] === 'excel')) {
     header("Content-Type: application/vnd.ms-excel; charset=UTF-8");
     header("Content-Disposition: attachment; filename=BaoCao_MuonTra_ThuVien.xls");
     header("Pragma: no-cache");
@@ -204,7 +205,7 @@ if (isset($_GET['export']) && ($_GET['export'] === 'csv' || $_GET['export'] === 
     <body>
         <table>
             <tr><td colspan="13" class="title">BÁO CÁO QUẢN LÝ MƯỢN - TRẢ SÁCH THƯ VIỆN</td></tr>
-            <tr><td colspan="13" class="subtitle">Ngày xuất báo cáo: <?= date('d/m/Y H:i') ?> | Mức phạt trễ hạn: 5.000đ/ngày</td></tr>
+            <tr><td colspan="13" class="subtitle">Ngày xuất báo cáo: <?= date('d/m/Y H:i') ?> | Người xuất: <?= htmlspecialchars($tenThuThu) ?></td></tr>
             <tr>
                 <th class="header">STT</th>
                 <th class="header">Mã Phiếu</th>
@@ -268,7 +269,6 @@ if (isset($_GET['export']) && ($_GET['export'] === 'csv' || $_GET['export'] === 
     exit;
 }
 
-// Lấy danh sách sách trong kho cho dropdown
 $khoSach = [];
 foreach ($domBook->getElementsByTagName('sach') as $s) {
     $khoSach[] = [
@@ -278,12 +278,11 @@ foreach ($domBook->getElementsByTagName('sach') as $s) {
     ];
 }
 
-// Tạo mã phiếu gợi ý tự động (VD: PM03)
 $soPhieuHienTai = $domBorrow->getElementsByTagName('phieumuon')->length;
 $maPhieuGoiY = 'PM' . str_pad($soPhieuHienTai + 1, 2, '0', STR_PAD_LEFT);
 $chonMaSach = $_GET['chon_masach'] ?? '';
 
-// 5. ĐỌC, TÌM KIẾM, LỌC & THỐNG KÊ PHIẾU MƯỢN
+// 5. ĐỌC, TÌM KIẾM, LỌC & THỐNG KÊ PHIẾU MƯỢN (AI CŨNG XEM ĐƯỢC)
 $tukhoa = isset($_GET['tukhoa']) ? trim($_GET['tukhoa']) : '';
 $locTrangThai = isset($_GET['loctrangthai']) ? trim($_GET['loctrangthai']) : '';
 
@@ -348,14 +347,26 @@ foreach ($domBorrow->getElementsByTagName('phieumuon') as $pm) {
     <div class="p-3 mb-4 bg-primary text-white rounded shadow-sm d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
             <h3 class="mb-0">QUẢN LÝ MƯỢN - TRẢ SÁCH</h3>
-            <small>Liên kết trực tiếp 2 cơ sở dữ liệu: thuvien.xml &amp; muontra.xml</small>
+            <small>Học phần: XML và Ứng dụng - Khoa Kỹ thuật và Công nghệ</small>
         </div>
-        <div class="d-flex gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
             <a href="index.php" class="btn btn-outline-light btn-sm">Kho Sách</a>
-            <a href="muontra.php" class="btn btn-warning btn-sm fw-bold">Quản Lý Mượn - Trả</a>
-            <a href="muontra.xml" target="_blank" class="btn btn-light btn-sm">Xem muontra.xml</a>
+            <a href="muontra.php" class="btn btn-warning btn-sm fw-bold">Danh Sách Mượn - Trả</a>
+            <?php if ($isLoggedIn): ?>
+                <a href="muontra.xml" target="_blank" class="btn btn-light btn-sm">Xem muontra.xml</a>
+                <span class="badge bg-dark py-2 px-2">Xin chào, <?= htmlspecialchars($tenThuThu) ?></span>
+                <a href="login.php?logout=1" class="btn btn-danger btn-sm">Đăng xuất</a>
+            <?php else: ?>
+                <a href="login.php" class="btn btn-success btn-sm fw-bold">Đăng nhập Thủ thư</a>
+            <?php endif; ?>
         </div>
     </div>
+
+    <?php if (!$isLoggedIn): ?>
+        <div class="alert alert-info py-2">
+            <b>Chế độ khách (Chưa đăng nhập):</b> Bạn chỉ có thể xem thông tin sách cho mượn và người mượn, không được thao tác lập phiếu hoặc trả sách. <a href="login.php" class="fw-bold">Đăng nhập Thủ thư tại đây</a>.
+        </div>
+    <?php endif; ?>
 
     <?= $thongbao ?>
 
@@ -396,7 +407,8 @@ foreach ($domBorrow->getElementsByTagName('phieumuon') as $pm) {
     </div>
 
     <div class="row">
-        <!-- FORM THỦ THƯ LẬP PHIẾU MƯỢN -->
+        <?php if ($isLoggedIn): ?>
+        <!-- FORM THỦ THƯ LẬP PHIẾU MƯỢN (CHỈ HIỆN KHI ĐÃ ĐĂNG NHẬP) -->
         <div class="col-md-4 mb-4">
             <div class="card shadow-sm">
                 <div class="card-header bg-dark text-white fw-bold">LẬP PHIẾU MƯỢN SÁCH MỚI</div>
@@ -457,9 +469,10 @@ foreach ($domBorrow->getElementsByTagName('phieumuon') as $pm) {
                 </div>
             </div>
         </div>
+        <?php endif; ?>
 
         <!-- BẢNG THEO DÕI PHIẾU MƯỢN - TRẢ -->
-        <div class="col-md-8">
+        <div class="<?= $isLoggedIn ? 'col-md-8' : 'col-12' ?>">
             <div class="card shadow-sm">
                 <div class="card-header bg-white py-3">
                     <form method="GET" action="muontra.php" class="row g-2 align-items-center">
@@ -477,7 +490,9 @@ foreach ($domBorrow->getElementsByTagName('phieumuon') as $pm) {
                         <div class="col-md-4 d-flex gap-1">
                             <button type="submit" class="btn btn-dark">Tìm kiếm</button>
                             <a href="muontra.php" class="btn btn-outline-secondary">Làm mới</a>
-                            <a href="muontra.php?export=excel" class="btn btn-success ms-auto">Xuất Excel</a>
+                            <?php if ($isLoggedIn): ?>
+                                <a href="muontra.php?export=excel" class="btn btn-success ms-auto">Xuất Excel</a>
+                            <?php endif; ?>
                         </div>
                     </form>
                 </div>
@@ -488,16 +503,18 @@ foreach ($domBorrow->getElementsByTagName('phieumuon') as $pm) {
                                 <tr>
                                     <th>Mã</th>
                                     <th>Người Mượn</th>
-                                    <th>Sách Mượn</th>
+                                    <th>Sách Cho Mượn</th>
                                     <th>SL</th>
                                     <th>Ngày Mượn / Hạn Trả</th>
                                     <th>Trạng Thái &amp; Phạt</th>
-                                    <th>Thao Tác (Thủ thư)</th>
+                                    <?php if ($isLoggedIn): ?>
+                                        <th>Thao Tác (Thủ thư)</th>
+                                    <?php endif; ?>
                                 </tr>
                             </thead>
                             <tbody>
                                 <?php if (count($dsPhieu) === 0): ?>
-                                    <tr><td colspan="7" class="text-center text-muted py-4">Chưa có phiếu mượn nào phù hợp.</td></tr>
+                                    <tr><td colspan="<?= $isLoggedIn ? 7 : 6 ?>" class="text-center text-muted py-4">Chưa có phiếu mượn nào phù hợp.</td></tr>
                                 <?php else: ?>
                                     <?php foreach ($dsPhieu as $p): ?>
                                         <tr class="<?= $p['qua_han'] ? 'table-danger' : (($p['trangthai'] === 'Đã trả') ? 'table-light' : '') ?>">
@@ -532,14 +549,16 @@ foreach ($domBorrow->getElementsByTagName('phieumuon') as $pm) {
                                                     <div class="text-danger fw-bold mt-1">Phạt: <?= number_format($p['tien_phat'], 0, ',', '.') ?>đ</div>
                                                 <?php endif; ?>
                                             </td>
-                                            <td class="text-center text-nowrap">
-                                                <?php if ($p['trangthai'] === 'Đang mượn'): ?>
-                                                    <a href="muontra.php?tra=<?= urlencode($p['maphieu']) ?>" class="btn btn-sm btn-success"
-                                                       onclick="return confirm('Xác nhận đã nhận lại sách và cộng về kho?');">Trả sách</a>
-                                                <?php endif; ?>
-                                                <a href="muontra.php?xoa=<?= urlencode($p['maphieu']) ?>" class="btn btn-sm btn-outline-danger"
-                                                   onclick="return confirm('Xóa phiếu <?= htmlspecialchars($p['maphieu']) ?>? (Nếu đang mượn sẽ tự hoàn tồn kho)');">Xóa</a>
-                                            </td>
+                                            <?php if ($isLoggedIn): ?>
+                                                <td class="text-center text-nowrap">
+                                                    <?php if ($p['trangthai'] === 'Đang mượn'): ?>
+                                                        <a href="muontra.php?tra=<?= urlencode($p['maphieu']) ?>" class="btn btn-sm btn-success"
+                                                           onclick="return confirm('Xác nhận đã nhận lại sách và cộng về kho?');">Trả sách</a>
+                                                    <?php endif; ?>
+                                                    <a href="muontra.php?xoa=<?= urlencode($p['maphieu']) ?>" class="btn btn-sm btn-outline-danger"
+                                                       onclick="return confirm('Xóa phiếu <?= htmlspecialchars($p['maphieu']) ?>? (Nếu đang mượn sẽ tự hoàn tồn kho)');">Xóa</a>
+                                                </td>
+                                            <?php endif; ?>
                                         </tr>
                                     <?php endforeach; ?>
                                 <?php endif; ?>
